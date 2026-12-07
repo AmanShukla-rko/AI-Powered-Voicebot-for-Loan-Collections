@@ -1,0 +1,63 @@
+{
+  "name": "Maya - Kapture Collections (demo)",
+  "firstMessage": "Hello. This is Maya calling from Kapture Finance regarding your personal loan account. Am I speaking with Alex Morgan?",
+  "endCallMessage": "Thank you for your time. Take care.",
+  "endCallPhrases": ["goodbye", "good bye", "take care", "bye bye"],
+  "silenceTimeoutSeconds": 20,
+  "maxDurationSeconds": 600,
+  "backgroundSound": "office",
+
+  "model": {
+    "provider": "openai",
+    "model": "gpt-4o-mini",
+    "temperature": 0.3,
+    "maxTokens": 300,
+    "toolIds": [],
+    "messages": [
+      {
+        "role": "system",
+        "content": "__SYSTEM_PROMPT__"
+      }
+    ]
+  },
+
+  "voice": {
+    "provider": "vapi",
+    "voiceId": "Naina",
+    "version": 2,
+    "language": "auto",
+    "speed": 1.0
+  },
+
+  "transcriber": {
+    "provider": "deepgram",
+    "model": "flux-general-multi",
+    "language": "en",
+    "eotThreshold": 0.6,
+    "eotTimeoutMs": 4000,
+    "keywords": ["Kapture", "Alex", "Morgan", "PAN", "EMI", "promise"]
+  },
+
+  "startSpeakingPlan": {
+    "waitSeconds": 0.4
+  },
+  "stopSpeakingPlan": {
+    "numWords": 2,
+    "voiceSeconds": 0.2,
+    "backoffSeconds": 1.0,
+    "acknowledgementPhrases": ["okay", "ok", "right", "uh-huh", "yeah", "mm-hmm", "got it", "hmm", "acha"]
+  },
+
+  "artifactPlan": {
+    "recordingEnabled": true,
+    "videoRecordingEnabled": false,
+    "recordingFormat": "mp3",
+    "transcriptPlan": { "enabled": true },
+    "loggingEnabled": true
+  },
+
+  "server": {
+    "url": "__SERVER_URL__",
+    "secret": "__VAPI_SECRET__"
+  }
+}

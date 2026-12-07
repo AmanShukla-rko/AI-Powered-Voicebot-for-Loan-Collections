@@ -1,0 +1,161 @@
+{
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "verify_customer",
+        "description": "Two-factor authentication of the person on the call: date of birth and last 4 characters of PAN. MUST be called and return verified=true before ANY account detail (amount, due date, balance) is mentioned. Returns the account summary ONLY on success; on failure returns a reason (mismatch, attempts_exhausted, unknown_number, do_not_call) and the assistant must not disclose anything.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "dob": {
+              "type": "string",
+              "description": "Caller's date of birth in YYYY-MM-DD format. Confirm it aloud with the caller before calling."
+            },
+            "pan_last_4": {
+              "type": "string",
+              "description": "Last 4 characters of the caller's PAN. Read back aloud to confirm before calling."
+            }
+          },
+          "required": ["dob", "pan_last_4"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "get_account_details",
+        "description": "Fetch the current account summary (overdue amount, due date, days past due, payment status, payment history) for a verified customer. Use to re-check the balance, e.g. when a customer claims they already paid or disputes the amount.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "customer_id": {
+              "type": "string",
+              "description": "Customer ID returned by verify_customer."
+            }
+          },
+          "required": ["customer_id"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "log_promise_to_pay",
+        "description": "Log a payment commitment (promise to pay) for a verified customer after they agree to a specific amount and date. Validates that the date is within 30 days. Returns a confirmation to repeat back verbatim to the customer.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "customer_id": {
+              "type": "string",
+              "description": "Customer ID returned by verify_customer."
+            },
+            "ptp_date": {
+              "type": "string",
+              "description": "Promised payment date in YYYY-MM-DD format (must be within 30 days from today)."
+            },
+            "amount": {
+              "type": "number",
+              "description": "The amount the customer commits to pay, in INR. May be a partial amount; do not round."
+            },
+            "payment_method": {
+              "type": "string",
+              "enum": ["upi", "card", "netbanking"],
+              "description": "How the customer intends to pay, if stated."
+            }
+          },
+          "required": ["customer_id", "ptp_date", "amount"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "send_payment_link",
+        "description": "Trigger a payment link to be sent to the customer's registered mobile via SMS or WhatsApp (mock provider in this build). Offer after a commitment or full-payment agreement so the customer can pay immediately or on the promise date.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "customer_id": {
+              "type": "string",
+              "description": "Customer ID returned by verify_customer."
+            },
+            "channel": {
+              "type": "string",
+              "enum": ["sms", "whatsapp"],
+              "description": "Preferred channel - ask the customer."
+            }
+          },
+          "required": ["customer_id", "channel"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "escalate_to_agent",
+        "description": "Hand off to a human collections agent: hardship needing restructuring, amount disputes, already-paid reconciliation requests, request for a human, or anything outside the bot's scope. Creates a ticket and returns a callback ETA to communicate.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "customer_id": {
+              "type": "string",
+              "description": "Customer ID returned by verify_customer."
+            },
+            "reason": {
+              "type": "string",
+              "description": "One-line reason for escalation, e.g. 'customer claims already paid', 'disputes amount'."
+            },
+            "priority": {
+              "type": "string",
+              "enum": ["low", "medium", "high"],
+              "description": "Urgency of the escalation."
+            }
+          },
+          "required": ["customer_id", "reason"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "mark_disposition",
+        "description": "Log the outcome of the call. MUST be the last function called on EVERY call before it ends so every interaction has a logged disposition. Call it right before ending, after the final good-bye. Does not require authentication.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "customer_id": {
+              "type": "string",
+              "description": "Customer ID returned by verify_customer. Optional: omit it when verification failed or the person is not the account holder."
+            },
+            "disposition": {
+              "type": "string",
+              "enum": [
+                "ptp_collected",
+                "already_paid",
+                "dispute",
+                "dnc_request",
+                "wrong_person",
+                "callback_request",
+                "voicemail",
+                "no_input",
+                "abusive",
+                "attempts_exhausted",
+                "unresolved",
+                "escalated",
+                "failed_verification",
+                "human_escalation"
+              ],
+              "description": "The outcome of the call."
+            },
+            "notes": {
+              "type": "string",
+              "description": "Optional free-text note, e.g. 'committed Rs. 8499 on 18 Aug via UPI'."
+            }
+          },
+          "required": ["disposition"]
+        }
+      }
+    }
+  ]
+}
